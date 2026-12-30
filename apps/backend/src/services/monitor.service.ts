@@ -1,4 +1,10 @@
-import { createPrisma, MonitorStatus, AlertType, type Monitor } from "@repo/db";
+import {
+  createPrisma,
+  MonitorStatus,
+  AlertType,
+  type AlertStatus,
+  type Monitor,
+} from "@repo/db";
 import {
   sendMonitorDownEmail,
   sendMonitorRecoveryEmail,
@@ -51,6 +57,7 @@ export async function runMonitorCheck(
       url: true,
       currentStatus: true,
       active: true,
+      emailAlerts: true,
       userId: true,
       user: { select: { email: true } },
     },
@@ -103,20 +110,22 @@ export async function runMonitorCheck(
     try {
       let alertType: AlertType;
       let message: string;
-      let alertStatus: "SENT" | "RESOLVED" | "FAILED";
+      let alertStatus: AlertStatus;
 
       if (oldStatus === MonitorStatus.UP && newStatus === MonitorStatus.DOWN) {
         alertType = AlertType.DOWN;
         message = `${monitor.name} is down`;
-        alertStatus = "SENT";
+        alertStatus = monitor.emailAlerts ? "SENT" : "MUTED";
 
         try {
-          await sendMonitorDownEmail(
-            env,
-            monitor.user.email,
-            monitor.name,
-            monitor.url,
-          );
+          if (monitor.emailAlerts) {
+            await sendMonitorDownEmail(
+              env,
+              monitor.user.email,
+              monitor.name,
+              monitor.url,
+            );
+          }
         } catch (err) {
           console.error("Failed to send monitor down email:", err);
           alertStatus = "FAILED";
@@ -127,15 +136,17 @@ export async function runMonitorCheck(
       ) {
         alertType = AlertType.RECOVERY;
         message = `${monitor.name} recovered`;
-        alertStatus = "RESOLVED";
+        alertStatus = monitor.emailAlerts ? "RESOLVED" : "MUTED";
 
         try {
-          await sendMonitorRecoveryEmail(
-            env,
-            monitor.user.email,
-            monitor.name,
-            monitor.url,
-          );
+          if (monitor.emailAlerts) {
+            await sendMonitorRecoveryEmail(
+              env,
+              monitor.user.email,
+              monitor.name,
+              monitor.url,
+            );
+          }
         } catch (err) {
           console.error("Failed to send monitor recovery email:", err);
           alertStatus = "FAILED";

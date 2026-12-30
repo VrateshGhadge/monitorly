@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import type { AlertStatus } from "@repo/db";
 
 type MonitorUpdate = {
   monitorId: string;
@@ -14,7 +15,7 @@ type AlertUpdate = {
   monitor: string;
   type: "DOWN" | "RECOVERY";
   message: string;
-  status: "SENT" | "RESOLVED" | "FAILED";
+  status: AlertStatus;
   email: string;
   createdAt: string;
 };

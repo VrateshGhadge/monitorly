@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import * as monitorApi from "../api/monitor";
-import type { ActivityItem, AppAlert, AppMonitor } from "../types/app";
+import type {
+  ActivityItem,
+  AlertStatus,
+  AppAlert,
+  AppMonitor,
+} from "../types/app";
 import type { CreateMonitorInput } from "@repo/validation";
 import { createSlug } from "../utils/slug";
 import { BACKEND_URL } from "../config";
@@ -18,6 +23,17 @@ function appendAndTrim<T extends { timestamp: string }>(
   return [...points, newPoint].filter(
     (p) => new Date(p.timestamp).getTime() >= cutoff,
   );
+}
+
+const ALERT_STATUS: Record<monitorApi.AlertStatus, AlertStatus> = {
+  SENT: "sent",
+  RESOLVED: "resolved",
+  FAILED: "failed",
+  MUTED: "muted",
+};
+
+function toAlertStatus(status: monitorApi.AlertStatus): AlertStatus {
+  return ALERT_STATUS[status] ?? "resolved";
 }
 
 // ---------------------------------------------------------------------------
@@ -72,12 +88,7 @@ export function useAppData(isNewAccount: boolean) {
         id: alert.id,
         monitor: alert.monitor.name,
         severity: alert.type === "DOWN" ? "critical" : "resolved",
-        status:
-          alert.status === "SENT"
-            ? "sent"
-            : alert.status === "FAILED"
-              ? "failed"
-              : "resolved",
+        status: toAlertStatus(alert.status),
         email: alert.user.email,
         time: alert.createdAt,
         message: alert.message,
@@ -165,12 +176,7 @@ export function useAppData(isNewAccount: boolean) {
                   id: update.id,
                   monitor: update.monitor,
                   severity: update.type === "DOWN" ? "critical" : "resolved",
-                  status:
-                    update.status === "SENT"
-                      ? "sent"
-                      : update.status === "FAILED"
-                        ? "failed"
-                        : "resolved",
+                  status: toAlertStatus(update.status),
                   email: update.email ?? "",
                   time: update.createdAt,
                   message: update.message,

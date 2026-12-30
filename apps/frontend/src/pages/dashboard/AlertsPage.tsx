@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import type { AppData } from "../../hooks/useAppData";
 import PageHeader from "../../components/ui/PageHeader";
+import AlertStatusBadge from "../../components/ui/AlertStatusBadge";
 import Badge from "../../components/ui/Badge";
 import Dropdown from "../../components/ui/Dropdown";
 import EmptyState from "../../components/ui/EmptyState";
@@ -118,28 +119,14 @@ export default function AlertsPage() {
                   className="min-w-0 text-[12.5px] text-muted"
                   data-label="Sent to"
                 >
-                  {a.email}
+                  {a.status === "muted" ? "Not sent" : a.email}
                 </div>
                 {/* <div className="min-w-0 text-[12.5px] text-muted">{a.time}</div> */}
                 <div className="min-w-0 text-[12.5px] text-muted" data-label="Time">
                   {formatLastChecked(a.time)}
                 </div>
                 <div className="min-w-0 text-[#c9cdd3] [&>b]:block [&>b]:text-[13px] [&>b]:font-semibold" data-label="Status">
-                  <span
-                    className={`rounded border px-[7px] py-[3px] font-code text-[9px] leading-[normal] ${
-                      a.status === "sent"
-                        ? "border-[#5c3d1a] text-warning"
-                        : a.status === "failed"
-                          ? "border-[#5a2626] text-danger"
-                          : "border-[#254d3a] text-brand"
-                    }`}
-                  >
-                    {a.status === "sent"
-                      ? "SENT"
-                      : a.status === "failed"
-                        ? "FAILED"
-                        : "RESOLVED"}
-                  </span>
+                  <AlertStatusBadge status={a.status} />
                 </div>
               </div>
             ))}

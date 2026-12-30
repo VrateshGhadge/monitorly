@@ -11,6 +11,9 @@ export interface UptimePoint {
   status: "UP" | "DOWN";
 }
 
+/** Whether the email for an alert went out. MUTED: emails are switched off. */
+export type AlertStatus = "SENT" | "RESOLVED" | "FAILED" | "MUTED";
+
 export interface MonitorGraphs {
   response: {
     hour: GraphPoint[];
@@ -74,7 +77,7 @@ export interface MonitorDetail extends Monitor {
     id: string;
     type: "DOWN" | "RECOVERY";
     message: string;
-    status: "SENT" | "RESOLVED" | "FAILED";
+    status: AlertStatus;
     createdAt: string;
   }[];
 }
@@ -94,7 +97,7 @@ export interface Alert {
   monitorId: string;
   type: "DOWN" | "RECOVERY";
   message: string;
-  status: "SENT" | "RESOLVED" | "FAILED";
+  status: AlertStatus;
   createdAt: string;
 
   monitor: {

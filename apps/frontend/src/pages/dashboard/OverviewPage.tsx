@@ -6,6 +6,7 @@ import HowItWorksModal from "../../components/app/HowItWorksModal";
 import PageHeader from "../../components/ui/PageHeader";
 import StatCard from "../../components/ui/StatCard";
 import Button from "../../components/ui/Button";
+import AlertStatusBadge from "../../components/ui/AlertStatusBadge";
 import Badge from "../../components/ui/Badge";
 import { StatCardSkeleton } from "../../components/ui/Skeleton";
 import ResponseTimeGraph from "./ResponseTimeGraph";
@@ -226,21 +227,7 @@ export default function OverviewPage() {
                       {a.message} · {formatDateTime(a.time)}{" "}
                     </div>
                   </div>
-                  <span
-                    className={`rounded border px-[7px] py-[3px] font-code text-[9px] leading-[normal] ${
-                      a.status === "sent"
-                        ? "border-[#5c3d1a] text-warning"
-                        : a.status === "failed"
-                          ? "border-[#5a2626] text-danger"
-                          : "border-[#254d3a] text-brand"
-                    }`}
-                  >
-                    {a.status === "sent"
-                      ? "SENT"
-                      : a.status === "failed"
-                        ? "FAILED"
-                        : "RESOLVED"}
-                  </span>
+                  <AlertStatusBadge status={a.status} />
                 </div>
               ))
             )}

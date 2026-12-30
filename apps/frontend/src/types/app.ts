@@ -62,7 +62,7 @@ export interface AppMonitor {
 }
 
 export type AlertSeverity = "critical" | "warning" | "resolved";
-export type AlertStatus = "sent" | "resolved" | "failed";
+export type AlertStatus = "sent" | "resolved" | "failed" | "muted";
 
 export interface AppAlert {
   id: string;

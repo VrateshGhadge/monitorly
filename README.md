@@ -260,7 +260,7 @@ The Prisma schema drives the generated client; `packages/db/index.ts` re-exports
 | `User` | Account identity, optional password hash, optional Google ID. |
 | `Monitor` | A monitored URL, type, method, active flag, and current status. |
 | `MonitorCheck` | One check result: status, HTTP status code, response time, timestamp. |
-| `Alert` | A DOWN or RECOVERY event with `SENT`, `RESOLVED`, or `FAILED` email status. |
+| `Alert` | A DOWN or RECOVERY event with `SENT`, `RESOLVED`, `FAILED`, or `MUTED` email status. |
 
 ### Common database commands
 
@@ -339,6 +339,8 @@ If Resend rejects an email, the failure is recorded and surfaced:
 
 - the Settings test email shows the real error message;
 - a monitor alert is still recorded in-app, but its email status becomes `FAILED` instead of `SENT`/`RESOLVED`.
+
+If email notifications are off for a monitor, no email is sent and its alerts are recorded in-app as `MUTED`.
 
 ---
 
