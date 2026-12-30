@@ -8,11 +8,10 @@ import { sendTestEmail } from "../services/notification.service";
 import { runMonitorCheck } from "../services/monitor.service";
 import { isSafeMonitorUrl } from "../utils/url";
 import {
-  calculateAverageResponse,
-  calculateUptimePercentage,
-  getLastChecked,
-  buildResponseGraphs,
-  buildUptimeGraphs,
+  buildMonthGraphs,
+  buildRecentGraphs,
+  keepStatusChanges,
+  summarizeTotals,
 } from "../utils/monitorGraphs";
 
 const monitorSelect = {
@@ -130,6 +129,7 @@ monitorRouter.post("/", async (c) => {
 monitorRouter.get("/", async (c) => {
   const userId = c.get("userId");
   const prisma = createPrisma(c.env.DB);
+  const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
@@ -143,7 +143,7 @@ monitorRouter.get("/", async (c) => {
         checks: {
           where: {
             checkedAt: {
-              gte: thirtyDaysAgo,
+              gte: oneDayAgo,
             },
           },
           orderBy: {
@@ -152,7 +152,6 @@ monitorRouter.get("/", async (c) => {
           select: {
             status: true,
             responseTime: true,
-            statusCode: true,
             checkedAt: true,
           },
         },
@@ -160,6 +159,18 @@ monitorRouter.get("/", async (c) => {
       orderBy: {
         createdAt: "desc",
       },
+    });
+
+    // Let the database add up the 30 days instead of loading every check.
+    const totals = await prisma.monitorCheck.groupBy({
+      by: ["monitorId", "status"],
+      where: {
+        monitorId: { in: monitors.map((monitor) => monitor.id) },
+        checkedAt: { gte: thirtyDaysAgo },
+      },
+      _count: { _all: true, responseTime: true },
+      _sum: { responseTime: true },
+      _max: { checkedAt: true },
     });
 
     return c.json(
@@ -177,14 +188,10 @@ monitorRouter.get("/", async (c) => {
           currentStatus: monitor.currentStatus,
           createdAt: monitor.createdAt,
           updatedAt: monitor.updatedAt,
-          avgResponse: calculateAverageResponse(monitor.checks),
-          uptimePct: calculateUptimePercentage(monitor.checks),
-          lastChecked: getLastChecked(monitor.checks),
-          checksCount: monitor.checks.length,
-          graphs: {
-            response: buildResponseGraphs(monitor.checks),
-            uptime: buildUptimeGraphs(monitor.checks),
-          },
+          ...summarizeTotals(
+            totals.filter((total) => total.monitorId === monitor.id),
+          ),
+          graphs: buildRecentGraphs(monitor.checks),
         })),
       },
       200,
@@ -313,7 +320,7 @@ monitorRouter.get("/:id", async (c) => {
             },
           },
           orderBy: {
-            checkedAt: "desc",
+            checkedAt: "asc",
           },
           select: {
             id: true,
@@ -358,7 +365,11 @@ monitorRouter.get("/:id", async (c) => {
       {
         success: true,
         message: "Monitor fetched successfully",
-        data: monitor,
+        data: {
+          ...monitor,
+          checks: keepStatusChanges(monitor.checks),
+          monthGraphs: buildMonthGraphs(monitor.checks),
+        },
       },
       200,
     );

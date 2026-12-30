@@ -56,6 +56,8 @@ export interface AppMonitor {
       month: {
         timestamp: string;
         status: "UP" | "DOWN";
+        failedChecks?: number;
+        downMinutes?: number;
       }[];
     };
   };

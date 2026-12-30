@@ -11,6 +11,8 @@ import type { ResponseRange } from "../../utils/monitorGraphs";
 interface UptimePoint {
   timestamp: string; // ISO string
   status: "UP" | "DOWN";
+  failedChecks?: number; // set when the point covers several checks
+  downMinutes?: number;
 }
 
 /** Internal bar status (used for rendering) */
@@ -80,13 +82,24 @@ function getAxisLabels(
 //   return points.map((p) => (p.status === "UP" ? "ok" : "down"));
 // }
 
+/** Count failed checks; a 30-day point can cover more than one */
+function countFailedChecks(points: UptimePoint[]): number {
+  return points
+    .filter((p) => p.status === "DOWN")
+    .reduce((total, p) => total + (p.failedChecks ?? 1), 0);
+}
+
 /** Compute total downtime in minutes from a series of UptimePoint */
 function computeTotalDowntime(points: UptimePoint[]): number {
   let total = 0;
   for (let i = 0; i < points.length; i++) {
     if (points[i].status === "DOWN") {
-      // If next point exists, duration = next.timestamp - current.timestamp (ms)
-      if (i + 1 < points.length) {
+      const downMinutes = points[i].downMinutes;
+
+      if (downMinutes !== undefined) {
+        total += downMinutes;
+      } else if (i + 1 < points.length) {
+        // If next point exists, duration = next.timestamp - current.timestamp (ms)
         const currentTs = parseTimestamp(points[i].timestamp);
         const nextTs = parseTimestamp(points[i + 1].timestamp);
         total += (nextTs - currentTs) / 60000; // minutes
@@ -270,7 +283,7 @@ function SingleRowUptimeHistory({
   const points = monitor.graphs?.uptime?.[range] ?? [];
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
-  const flaggedDays = points.filter((p) => p.status === "DOWN").length;
+  const flaggedDays = countFailedChecks(points);
   const totalDowntime = useMemo(() => computeTotalDowntime(points), [points]);
 
   // Compute time bounds
@@ -370,7 +383,7 @@ function MultiRowUptimeHistory({
   const rows = useMemo(() => {
     return monitors.map((m) => {
       const points = m.graphs?.uptime?.[range] ?? [];
-      const flagged = points.filter((p) => p.status === "DOWN").length;
+      const flagged = countFailedChecks(points);
       return {
         id: m.id,
         name: m.name,

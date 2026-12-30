@@ -14,7 +14,7 @@ import CheckHistoryPanel from "../../components/dashboard/CheckHistoryPanel";
 import type { ResponseRange } from "../../utils/monitorGraphs";
 import { formatLastChecked } from "../../lib/date";
 
-import { getMonitor } from "../../api/monitor";
+import { getMonitor, type MonitorDetail } from "../../api/monitor";
 
 // ---------- Types ----------
 interface Incident {
@@ -84,7 +84,13 @@ export default function MonitorDetailsPage() {
     }>
   >([]);
 
-  // ----- Fetch 30-day check history (from the detail endpoint) for incidents -----
+  const [month, setMonth] = useState<{
+    monitorId: string;
+    loadedAt: number;
+    graphs: MonitorDetail["monthGraphs"];
+  } | null>(null);
+
+  // ----- Fetch 30-day graphs and status changes (for incidents) -----
   useEffect(() => {
     if (!monitor?.id) return;
 
@@ -94,9 +100,12 @@ export default function MonitorDetailsPage() {
       try {
         const data = await getMonitor(monitor.id);
         if (!cancelled) {
-          // The detail endpoint returns checks newest-first; the incident
-          // builder below sorts chronologically, so order doesn't matter.
           setHistory(data.checks);
+          setMonth({
+            monitorId: monitor.id,
+            loadedAt: Date.now(),
+            graphs: data.monthGraphs,
+          });
         }
       } catch (error) {
         console.error("Failed to load monitor history", error);
@@ -114,7 +123,34 @@ export default function MonitorDetailsPage() {
   }, [monitor?.id]);
 
   // ----- Memoize monitor array for graphs -----
-  const monitorList = useMemo(() => (monitor ? [monitor] : []), [monitor]);
+  const hasMonth = !!month && month.monitorId === monitor?.id;
+
+  const monitorList = useMemo(() => {
+    if (!monitor) return [];
+    if (!month || month.monitorId !== monitor.id) return [monitor];
+
+    // Checks that arrived live after the 30-day graphs were loaded.
+    const isNew = (point: { timestamp: string }) =>
+      new Date(point.timestamp).getTime() > month.loadedAt;
+
+    const { response, uptime } = monitor.graphs;
+
+    return [
+      {
+        ...monitor,
+        graphs: {
+          response: {
+            ...response,
+            month: [...month.graphs.response, ...response.day.filter(isNew)],
+          },
+          uptime: {
+            ...uptime,
+            month: [...month.graphs.uptime, ...uptime.day.filter(isNew)],
+          },
+        },
+      },
+    ];
+  }, [monitor, month]);
 
   // ----- Build real incidents from history -----
   const incidents = useMemo<Incident[]>(() => {
@@ -246,7 +282,10 @@ export default function MonitorDetailsPage() {
 
       {/* Uptime History */}
       <div className="mb-5">
-        <UptimeHistoryGraph monitors={monitorList} range="month" />
+        <UptimeHistoryGraph
+          monitors={hasMonth ? monitorList : []}
+          range="month"
+        />
       </div>
 
       {/* Check History */}

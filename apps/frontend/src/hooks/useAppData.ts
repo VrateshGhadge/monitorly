@@ -220,12 +220,6 @@ export function useAppData(isNewAccount: boolean) {
                       24 * 60 * 60 * 1000,
                       now,
                     ),
-                    month: appendAndTrim(
-                      monitor.graphs.response.month,
-                      newResponsePoint,
-                      30 * 24 * 60 * 60 * 1000,
-                      now,
-                    ),
                   },
                   uptime: {
                     ...monitor.graphs.uptime,
@@ -239,12 +233,6 @@ export function useAppData(isNewAccount: boolean) {
                       monitor.graphs.uptime.day,
                       newUptimePoint,
                       24 * 60 * 60 * 1000,
-                      now,
-                    ),
-                    month: appendAndTrim(
-                      monitor.graphs.uptime.month,
-                      newUptimePoint,
-                      30 * 24 * 60 * 60 * 1000,
                       now,
                     ),
                   },

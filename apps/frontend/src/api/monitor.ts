@@ -9,6 +9,9 @@ export interface GraphPoint {
 export interface UptimePoint {
   timestamp: string;
   status: "UP" | "DOWN";
+  /** Only on 30-day points, which each cover several checks. */
+  failedChecks?: number;
+  downMinutes?: number;
 }
 
 /** Whether the email for an alert went out. MUTED: emails are switched off. */
@@ -70,9 +73,14 @@ export interface MonitorCheck {
   checkedAt: string;
 }
 
-/** Monitor detail endpoint response: monitor + 30 days of checks and alerts. */
+/** Monitor detail endpoint response, covering the last 30 days. */
 export interface MonitorDetail extends Monitor {
+  /** Only the checks where the status changed. */
   checks: MonitorCheck[];
+  monthGraphs: {
+    response: GraphPoint[];
+    uptime: UptimePoint[];
+  };
   alerts: {
     id: string;
     type: "DOWN" | "RECOVERY";

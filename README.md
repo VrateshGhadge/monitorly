@@ -297,7 +297,7 @@ All `/api/v1/monitor/*` routes require `Authorization: Bearer <jwt>`.
 | --- | --- | --- |
 | `GET` | `/api/v1/monitor` | List monitors with uptime, latency, and graph data. |
 | `POST` | `/api/v1/monitor` | Create a monitor (maximum 10 per user). |
-| `GET` | `/api/v1/monitor/:id` | Monitor detail with checks and alerts. |
+| `GET` | `/api/v1/monitor/:id` | Monitor detail with 30-day graphs, status changes, and alerts. |
 | `PATCH` | `/api/v1/monitor/:id` | Update a monitor. |
 | `DELETE` | `/api/v1/monitor/:id` | Delete a monitor and its history. |
 | `GET` | `/api/v1/monitor/:id/history` | Check history for a monitor. |
