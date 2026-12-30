@@ -10,6 +10,7 @@ import {
   sendMonitorRecoveryEmail,
 } from "./notification.service";
 import type { CloudflareBindings } from "../types/cloudflare";
+import { forEachWithLimit } from "../utils/concurrency";
 import {
   CHECK_TIMEOUT_MS,
   getCheckStatus,
@@ -21,6 +22,10 @@ import { isSafeMonitorUrl } from "../utils/url";
 // A check recorded within this window makes a second run a duplicate (e.g. the
 // on-create check racing a scheduled run), so it is skipped.
 const CHECK_DEDUPE_WINDOW_MS = 60_000;
+
+// Cloudflare lets a Worker wait on 6 requests at once. A 7th would sit in a
+// queue while its 10-second timeout is already running, so stay below that.
+const CONCURRENT_CHECKS = 5;
 
 export async function checkAllMonitors(env: CloudflareBindings) {
   const prisma = createPrisma(env.DB);
@@ -34,13 +39,13 @@ export async function checkAllMonitors(env: CloudflareBindings) {
     },
   });
 
-  for (const monitor of monitors) {
+  await forEachWithLimit(monitors, CONCURRENT_CHECKS, async (monitor) => {
     try {
       await runMonitorCheck(env, monitor.id);
     } catch (error) {
       console.error(`Failed to check monitor ${monitor.id}:`, error);
     }
-  }
+  });
 }
 
 export async function runMonitorCheck(
