@@ -1,56 +1,57 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import LandingPage from "./pages/LandingPage";
-import SignInPage from "./pages/auth/SignInPage";
-import SignUpPage from "./pages/auth/SignUpPage";
-// import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
-import DashboardLayout from "./pages/dashboard/DashboardLayout";
-import OverviewPage from "./pages/dashboard/OverviewPage";
-import MonitorsPage from "./pages/dashboard/MonitorsPage";
-import MonitorDetailsPage from "./pages/dashboard/MonitorDetailsPage";
-import AlertsPage from "./pages/dashboard/AlertsPage";
-import SettingsPage from "./pages/dashboard/SettingsPage";
-import ProtectedRoute from "./components/app/ProtectedRoute";
-import SessionExpiredModal from "./components/app/SessionExpiredModal";
-import SeoManager from "./components/app/SeoManager";
 import NotFoundPage from "./pages/NotFoundPage";
+import ProtectedRoute from "./components/app/ProtectedRoute";
+import SeoManager from "./components/app/SeoManager";
+import { useAuth } from "./context/AuthContext";
+
+// Downloaded only when needed, so landing page visitors don't wait for them.
+const SignInPage = lazy(() => import("./pages/auth/SignInPage"));
+const SignUpPage = lazy(() => import("./pages/auth/SignUpPage"));
+const DashboardRoutes = lazy(() => import("./pages/dashboard/DashboardRoutes"));
+const SessionExpiredModal = lazy(
+  () => import("./components/app/SessionExpiredModal"),
+);
 
 export default function App() {
+  const { sessionExpired } = useAuth();
+
   return (
     <>
       <SeoManager />
-      <SessionExpiredModal />
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/signin" element={<SignInPage />} />
-        <Route path="/signup" element={<SignUpPage />} />
-        {/* <Route path="/forgot-password" element={<ForgotPasswordPage />} /> */}
 
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <DashboardLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<OverviewPage />} />
+      {sessionExpired && (
+        <Suspense fallback={null}>
+          <SessionExpiredModal />
+        </Suspense>
+      )}
 
-          <Route path="monitors" element={<MonitorsPage />} />
-          {/* <Route
-            path="monitors/:id"
-            element={<MonitorDetailsPage />}
-          /> */}
-          <Route path="monitors/:slug" element={<MonitorDetailsPage />} />
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-background" aria-hidden="true" />
+        }
+      >
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/signin" element={<SignInPage />} />
+          <Route path="/signup" element={<SignUpPage />} />
 
-          <Route path="alerts" element={<AlertsPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-        </Route>
+          <Route
+            path="/dashboard/*"
+            element={
+              <ProtectedRoute>
+                <DashboardRoutes />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* Catch-all: unknown paths get a real 404 page instead of a blank
-            screen. SPA fallback (wrangler.jsonc) stays enabled so hard
-            refreshes on /dashboard still work. */}
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+          {/* Catch-all: unknown paths get a real 404 page instead of a blank
+              screen. SPA fallback (wrangler.jsonc) stays enabled so hard
+              refreshes on /dashboard still work. */}
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
     </>
   );
 }
