@@ -7,6 +7,7 @@ import type {
   AppMonitor,
 } from "../types/app";
 import type { CreateMonitorInput } from "@repo/validation";
+import { openEventStream } from "../lib/eventStream";
 import { createSlug } from "../utils/slug";
 import { BACKEND_URL } from "../config";
 
@@ -113,211 +114,161 @@ export function useAppData(isNewAccount: boolean) {
   // SSE Connection – handles both monitor.updated and alert.updated events
   // -------------------------------------------------------------------------
   useEffect(() => {
-    let cancelled = false;
-    let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+    const handleEvent = (event: string) => {
+      // ----- Check if it's a monitor update or alert update -----
+      const isMonitorUpdate = event.includes("event: monitor.updated");
+      const isAlertUpdate = event.includes("event: alert.updated");
 
-    const connectSSE = async () => {
+      if (!isMonitorUpdate && !isAlertUpdate) return;
+
+      const dataLine = event
+        .split("\n")
+        .find((line) => line.startsWith("data: "));
+      if (!dataLine) return;
+
       try {
-        const token = localStorage.getItem("monitorly.token");
-        if (!token) {
-          return;
-        }
+        const update = JSON.parse(dataLine.slice("data: ".length));
 
-        const response = await fetch(
-          `${BACKEND_URL}/api/v1/monitor/events`,
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              Accept: "text/event-stream",
-            },
-          },
-        );
+        // ---------- Handle Alert Update ----------
+        if (isAlertUpdate) {
+          const alert: AppAlert = {
+            id: update.id,
+            monitor: update.monitor,
+            severity: update.type === "DOWN" ? "critical" : "resolved",
+            status: toAlertStatus(update.status),
+            email: update.email ?? "",
+            time: update.createdAt,
+            message: update.message,
+          };
 
-        if (!response.ok) {
-          throw new Error(`SSE connection failed: ${response.status}`);
-        }
-        if (!response.body) {
-          throw new Error("SSE response has no body");
-        }
-
-        reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-
-        while (!cancelled) {
-          const { value, done } = await reader.read();
-          if (done) {
-            break;
-          }
-
-          buffer += decoder.decode(value, { stream: true });
-          const events = buffer.split("\n\n");
-          buffer = events.pop() ?? "";
-
-          for (const event of events) {
-            // ----- Check if it's a monitor update or alert update -----
-            const isMonitorUpdate = event.includes("event: monitor.updated");
-            const isAlertUpdate = event.includes("event: alert.updated");
-
-            if (!isMonitorUpdate && !isAlertUpdate) continue;
-
-            const dataLine = event
-              .split("\n")
-              .find((line) => line.startsWith("data: "));
-            if (!dataLine) continue;
-
-            try {
-              const update = JSON.parse(dataLine.slice("data: ".length));
-
-              // ---------- Handle Alert Update ----------
-              if (isAlertUpdate) {
-                const alert: AppAlert = {
-                  id: update.id,
-                  monitor: update.monitor,
-                  severity: update.type === "DOWN" ? "critical" : "resolved",
-                  status: toAlertStatus(update.status),
-                  email: update.email ?? "",
-                  time: update.createdAt,
-                  message: update.message,
-                };
-
-                setAlerts((prev) => {
-                  const exists = prev.some((item) => item.id === alert.id);
-                  if (exists) {
-                    return prev.map((item) =>
-                      item.id === alert.id ? alert : item,
-                    );
-                  }
-                  return [alert, ...prev];
-                });
-
-                continue; // done with this event
-              }
-
-              if (isMonitorUpdate) {
-                const checkedAt =
-                  typeof update.checkedAt === "string"
-                    ? update.checkedAt
-                    : new Date().toISOString();
-
-                const responseTime =
-                  typeof update.responseTime === "number"
-                    ? update.responseTime
-                    : null;
-
-                const status: "up" | "down" =
-                  update.status === "DOWN" ? "down" : "up";
-
-                setMonitors((prev) => {
-                  let changed = false;
-
-                  const next = prev.map((monitor) => {
-                    if (monitor.id !== update.monitorId) {
-                      return monitor;
-                    }
-
-                    if (
-                      monitor.status === status &&
-                      monitor.latency === responseTime &&
-                      monitor.lastChecked === checkedAt
-                    ) {
-                      return monitor;
-                    }
-
-                    changed = true;
-                    const now = Date.now();
-
-                    const newResponsePoint = {
-                      timestamp: checkedAt,
-                      value: responseTime,
-                    };
-                    const newUptimePoint = {
-                      timestamp: checkedAt,
-                      status:
-                        (update.checkStatus ?? update.status) === "DOWN"
-                          ? ("DOWN" as const)
-                          : ("UP" as const),
-                    };
-
-                    return {
-                      ...monitor,
-                      status,
-                      latency: responseTime,
-                      lastChecked: checkedAt,
-                      graphs: {
-                        ...monitor.graphs,
-                        response: {
-                          ...monitor.graphs.response,
-                          hour: appendAndTrim(
-                            monitor.graphs.response.hour,
-                            newResponsePoint,
-                            60 * 60 * 1000,
-                            now,
-                          ),
-                          day: appendAndTrim(
-                            monitor.graphs.response.day,
-                            newResponsePoint,
-                            24 * 60 * 60 * 1000,
-                            now,
-                          ),
-                          month: appendAndTrim(
-                            monitor.graphs.response.month,
-                            newResponsePoint,
-                            30 * 24 * 60 * 60 * 1000,
-                            now,
-                          ),
-                        },
-                        uptime: {
-                          ...monitor.graphs.uptime,
-                          hour: appendAndTrim(
-                            monitor.graphs.uptime.hour,
-                            newUptimePoint,
-                            60 * 60 * 1000,
-                            now,
-                          ),
-                          day: appendAndTrim(
-                            monitor.graphs.uptime.day,
-                            newUptimePoint,
-                            24 * 60 * 60 * 1000,
-                            now,
-                          ),
-                          month: appendAndTrim(
-                            monitor.graphs.uptime.month,
-                            newUptimePoint,
-                            30 * 24 * 60 * 60 * 1000,
-                            now,
-                          ),
-                        },
-                      },
-                    };
-                  });
-
-                  return changed ? next : prev;
-                });
-              }
-            } catch (error) {
-              console.error("[SSE] Failed to parse event:", error);
+          setAlerts((prev) => {
+            const exists = prev.some((item) => item.id === alert.id);
+            if (exists) {
+              return prev.map((item) =>
+                item.id === alert.id ? alert : item,
+              );
             }
-          }
+            return [alert, ...prev];
+          });
+
+          return; // done with this event
+        }
+
+        if (isMonitorUpdate) {
+          const checkedAt =
+            typeof update.checkedAt === "string"
+              ? update.checkedAt
+              : new Date().toISOString();
+
+          const responseTime =
+            typeof update.responseTime === "number"
+              ? update.responseTime
+              : null;
+
+          const status: "up" | "down" =
+            update.status === "DOWN" ? "down" : "up";
+
+          setMonitors((prev) => {
+            let changed = false;
+
+            const next = prev.map((monitor) => {
+              if (monitor.id !== update.monitorId) {
+                return monitor;
+              }
+
+              if (
+                monitor.status === status &&
+                monitor.latency === responseTime &&
+                monitor.lastChecked === checkedAt
+              ) {
+                return monitor;
+              }
+
+              changed = true;
+              const now = Date.now();
+
+              const newResponsePoint = {
+                timestamp: checkedAt,
+                value: responseTime,
+              };
+              const newUptimePoint = {
+                timestamp: checkedAt,
+                status:
+                  (update.checkStatus ?? update.status) === "DOWN"
+                    ? ("DOWN" as const)
+                    : ("UP" as const),
+              };
+
+              return {
+                ...monitor,
+                status,
+                latency: responseTime,
+                lastChecked: checkedAt,
+                graphs: {
+                  ...monitor.graphs,
+                  response: {
+                    ...monitor.graphs.response,
+                    hour: appendAndTrim(
+                      monitor.graphs.response.hour,
+                      newResponsePoint,
+                      60 * 60 * 1000,
+                      now,
+                    ),
+                    day: appendAndTrim(
+                      monitor.graphs.response.day,
+                      newResponsePoint,
+                      24 * 60 * 60 * 1000,
+                      now,
+                    ),
+                    month: appendAndTrim(
+                      monitor.graphs.response.month,
+                      newResponsePoint,
+                      30 * 24 * 60 * 60 * 1000,
+                      now,
+                    ),
+                  },
+                  uptime: {
+                    ...monitor.graphs.uptime,
+                    hour: appendAndTrim(
+                      monitor.graphs.uptime.hour,
+                      newUptimePoint,
+                      60 * 60 * 1000,
+                      now,
+                    ),
+                    day: appendAndTrim(
+                      monitor.graphs.uptime.day,
+                      newUptimePoint,
+                      24 * 60 * 60 * 1000,
+                      now,
+                    ),
+                    month: appendAndTrim(
+                      monitor.graphs.uptime.month,
+                      newUptimePoint,
+                      30 * 24 * 60 * 60 * 1000,
+                      now,
+                    ),
+                  },
+                },
+              };
+            });
+
+            return changed ? next : prev;
+          });
         }
       } catch (error) {
-        if (!cancelled) {
-          console.error("[SSE] Connection error:", error);
-        }
+        console.error("[SSE] Failed to parse event:", error);
       }
     };
 
-    connectSSE();
-
-    return () => {
-      cancelled = true;
-      if (reader) {
-        reader.cancel().catch(() => {});
-        reader = null;
-      }
-    };
-  }, []);
+    return openEventStream({
+      url: `${BACKEND_URL}/api/v1/monitor/events`,
+      onEvent: handleEvent,
+      onReconnect: () => {
+        void loadMonitors();
+        void loadAlerts();
+      },
+    });
+  }, [loadMonitors, loadAlerts]);
 
   // Activity logging & CRUD
   const logActivity = (kind: ActivityItem["kind"], text: string) => {
