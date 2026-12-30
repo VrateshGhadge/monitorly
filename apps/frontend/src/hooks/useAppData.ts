@@ -26,6 +26,26 @@ function appendAndTrim<T extends { timestamp: string }>(
   );
 }
 
+// ---------------------------------------------------------------------------
+// Helper: add one check to a monitor's average response time
+// ---------------------------------------------------------------------------
+function addToAverage(
+  { latency, responseCount }: Pick<AppMonitor, "latency" | "responseCount">,
+  responseTime: number | null,
+) {
+  // A check that timed out has no response time, so the average stays the same.
+  if (responseTime === null) return { latency, responseCount };
+
+  const total = (latency ?? 0) * responseCount + responseTime;
+
+  return {
+    latency: Math.round(total / (responseCount + 1)),
+    responseCount: responseCount + 1,
+  };
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
 const ALERT_STATUS: Record<monitorApi.AlertStatus, AlertStatus> = {
   SENT: "sent",
   RESOLVED: "resolved",
@@ -66,6 +86,7 @@ export function useAppData(isNewAccount: boolean) {
         status: m.currentStatus === "DOWN" ? "down" : "up",
         uptimePct: m.uptimePct,
         latency: m.avgResponse,
+        responseCount: m.avgResponse === null ? 0 : m.checksCount,
         lastChecked: m.lastChecked ?? "",
         graphs: m.graphs,
       }));
@@ -176,9 +197,9 @@ export function useAppData(isNewAccount: boolean) {
                 return monitor;
               }
 
+              // Already handled this check.
               if (
                 monitor.status === status &&
-                monitor.latency === responseTime &&
                 monitor.lastChecked === checkedAt
               ) {
                 return monitor;
@@ -202,7 +223,7 @@ export function useAppData(isNewAccount: boolean) {
               return {
                 ...monitor,
                 status,
-                latency: responseTime,
+                ...addToAverage(monitor, responseTime),
                 lastChecked: checkedAt,
                 graphs: {
                   ...monitor.graphs,
@@ -326,7 +347,11 @@ export function useAppData(isNewAccount: boolean) {
     );
   }, [monitors]);
 
-  const alertsSentCount = alerts.filter((a) => a.status === "sent").length;
+  const alertsSent = alerts.filter((a) => a.status === "sent");
+  const alertsSentCount = alertsSent.length;
+  const alertsSentThisWeek = alertsSent.filter(
+    (a) => Date.now() - new Date(a.time).getTime() < WEEK_MS,
+  ).length;
 
   return {
     monitors,
@@ -344,6 +369,7 @@ export function useAppData(isNewAccount: boolean) {
     avgUptime,
     avgResponse,
     alertsSentCount,
+    alertsSentThisWeek,
 
     createModalOpen,
     openCreateModal,

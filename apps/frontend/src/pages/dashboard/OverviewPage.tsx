@@ -40,7 +40,7 @@ export default function OverviewPage() {
     monitorsTotal,
     avgUptime,
     avgResponse,
-    alertsSentCount,
+    alertsSentThisWeek,
     monitorLimit,
     openCreateModal,
   } = data;
@@ -136,7 +136,11 @@ export default function OverviewPage() {
                   : undefined
               }
             />
-            <StatCard label="Alerts sent" value={alertsSentCount} unit="· 7d" />
+            <StatCard
+              label="Alerts sent"
+              value={alertsSentThisWeek}
+              unit="· 7d"
+            />
             <StatCard label="Avg response" value={avgResponse} unit="ms" />
             <StatCard
               label="Uptime"
@@ -236,7 +240,7 @@ export default function OverviewPage() {
           <div className="rounded-[7px] border border-line bg-[#11151a] p-[15px]" style={{ marginTop: 13 }}>
             <div className="mb-3 flex items-center justify-between">
               <h4 className="m-0 text-[11px] font-semibold">Recent activity</h4>
-              <small className="font-code text-[10px] leading-[normal] text-[#737c87]">LAST 7 DAYS</small>
+              <small className="font-code text-[10px] leading-[normal] text-[#737c87]">THIS VISIT</small>
             </div>
             {activity.length === 0 ? (
               <p className="mt-0.5 text-[10px] text-[#818994]" style={{ padding: "10px 4px" }}>

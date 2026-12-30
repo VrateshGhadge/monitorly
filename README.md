@@ -410,10 +410,15 @@ This runs `tsc -b && vite build` and deploys the static output with Cloudflare W
 
 In the Cloudflare dashboard, attach:
 
-- `monitorly.live` and `www.monitorly.live` → the `monitorly` frontend Worker
+- `monitorly.live` → the `monitorly` frontend Worker
 - `api.monitorly.live` → the `backend` Worker
 
-The Wrangler configs define the Workers and bindings; custom domains are managed in the Cloudflare dashboard.
+Then send every other version of the address to `https://monitorly.live`:
+
+- **Rules → Redirect Rules:** request URL `http*://www.*`, target URL `https://${2}`, status code `301`.
+- **SSL/TLS → Edge Certificates:** turn on **Always Use HTTPS**.
+
+The Wrangler configs define the Workers and bindings; custom domains and redirects are managed in the Cloudflare dashboard.
 
 ### 7. Configure Google OAuth
 

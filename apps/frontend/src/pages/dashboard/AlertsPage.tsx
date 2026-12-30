@@ -45,7 +45,7 @@ export default function AlertsPage() {
       <PageHeader
         eyebrow="Alerts"
         title="Alert history"
-        description={`${alertsSentCount} active email alert${alertsSentCount === 1 ? "" : "s"} · sent to your notification email.`}
+        description={`${alertsSentCount} down alert${alertsSentCount === 1 ? "" : "s"} sent to your notification email.`}
       />
 
       <div className="overflow-hidden rounded-[10px] border border-line bg-panel">

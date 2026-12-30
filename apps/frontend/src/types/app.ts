@@ -17,7 +17,9 @@ export interface AppMonitor {
   status: MonitorStatus;
 
   uptimePct: number;
+  /** Average response time over 30 days, and how many checks it covers. */
   latency: number | null;
+  responseCount: number;
   lastChecked: string;
 
   emailAlerts: boolean;
