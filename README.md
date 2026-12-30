@@ -209,7 +209,7 @@ Or run them separately:
 
 ```bash
 npm run dev -w backend     # Hono API on http://localhost:8787
-npm run dev -w monitorly   # Vite frontend on http://localhost:5173
+npm run dev -w frontend    # Vite frontend on http://localhost:5173
 ```
 
 Open http://localhost:5173.
@@ -462,11 +462,11 @@ Use the same client ID for `VITE_GOOGLE_CLIENT_ID` and the backend's `GOOGLE_CLI
 
 | Command | Description |
 | --- | --- |
-| `npm run dev -w monitorly` | Start Vite on port 5173. |
-| `npm run build -w monitorly` | Type-check and build for production. |
-| `npm run deploy -w monitorly` | Build and deploy the frontend Worker. |
-| `npm run preview -w monitorly` | Preview the production build locally. |
-| `npm run lint -w monitorly` | Lint the frontend. |
+| `npm run dev -w frontend` | Start Vite on port 5173. |
+| `npm run build -w frontend` | Type-check and build for production. |
+| `npm run deploy -w frontend` | Build and deploy the frontend Worker. |
+| `npm run preview -w frontend` | Preview the production build locally. |
+| `npm run lint -w frontend` | Lint the frontend. |
 
 ### Database
 
@@ -521,7 +521,7 @@ Before shipping a change:
 
 ```bash
 npm run lint
-npm run build -w monitorly
+npm run build -w frontend
 npx tsc --noEmit -p apps/backend/tsconfig.json
 ```
 
