@@ -1,3 +1,4 @@
+import { escapeHtml } from "../../utils/html";
 import { emailLayout } from "./emailLayout";
 
 interface MonitorRecoveryEmailProps {
@@ -34,7 +35,7 @@ export function monitorRecoveryEmail({
       letter-spacing: -0.7px;
       color: #171b20;
     ">
-      ${monitorName} is back up
+      ${escapeHtml(monitorName)} is back up
     </h1>
 
     <p style="
@@ -75,7 +76,7 @@ export function monitorRecoveryEmail({
           font-weight: 600;
           color: #20252b;
         ">
-          ${monitorName}
+          ${escapeHtml(monitorName)}
         </div>
       </div>
 
@@ -96,7 +97,7 @@ export function monitorRecoveryEmail({
           color: #3f4852;
           word-break: break-all;
         ">
-          ${monitorUrl}
+          ${escapeHtml(monitorUrl)}
         </div>
       </div>
 
@@ -104,7 +105,7 @@ export function monitorRecoveryEmail({
 
     <!-- CTA -->
     <a
-      href="${monitorUrl}"
+      href="${escapeHtml(monitorUrl)}"
       style="
         display: inline-block;
         padding: 12px 18px;

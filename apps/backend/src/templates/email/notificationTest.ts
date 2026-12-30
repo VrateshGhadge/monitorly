@@ -1,3 +1,4 @@
+import { escapeHtml } from "../../utils/html";
 import { emailLayout } from "./emailLayout";
 
 interface NotificationTestEmailProps {
@@ -74,7 +75,7 @@ export function notificationTestEmail({
           color: #20252b;
           word-break: break-all;
         ">
-          ${userEmail}
+          ${escapeHtml(userEmail)}
         </div>
       </div>
 
