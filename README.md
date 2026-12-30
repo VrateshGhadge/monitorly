@@ -66,7 +66,7 @@ https://github.com/user-attachments/assets/9251de7b-b8f0-4c4b-a848-eaebfdf36d10
 1. A Cloudflare Cron Trigger runs every five minutes.
 2. `checkAllMonitors()` loads every active monitor.
 3. Each monitor is fetched with a **10-second timeout** and a browser-like `User-Agent`.
-4. HTTP `2xx` and `3xx` responses are **UP**; everything else — including timeouts and network errors — is **DOWN**.
+4. HTTP `2xx` and `3xx` responses are **UP**, and so is `429` (the site is only limiting our checks); everything else — including timeouts and network errors — is **DOWN**.
 5. Redirects are not followed. A redirect counts as **UP** only if its destination passes the same URL safety checks; otherwise it is **DOWN**.
 6. The check is stored in `MonitorCheck` and broadcast to the user's dashboard over SSE.
 7. A monitor goes **DOWN** only after **two failed checks in a row**, so one slow response doesn't cause a false alert. One good check brings it back **UP**.

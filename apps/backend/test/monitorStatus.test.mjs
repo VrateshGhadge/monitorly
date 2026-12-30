@@ -1,7 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { getNextStatus } from "../src/utils/monitorStatus.ts";
+import { getCheckStatus, getNextStatus } from "../src/utils/monitorStatus.ts";
+
+test("2xx, 3xx and 429 responses count as UP", () => {
+  for (const code of [200, 204, 299, 301, 304, 399, 429]) {
+    assert.equal(getCheckStatus(code), "UP", `${code} should be UP`);
+  }
+});
+
+test("other 4xx and 5xx responses count as DOWN", () => {
+  for (const code of [400, 401, 403, 404, 428, 430, 500, 502, 503, 504]) {
+    assert.equal(getCheckStatus(code), "DOWN", `${code} should be DOWN`);
+  }
+});
 
 // Runs a list of check results in order and returns the monitor's status after
 // each one, the same way runMonitorCheck() does.

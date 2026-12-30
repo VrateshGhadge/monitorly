@@ -4,7 +4,7 @@ import {
   sendMonitorRecoveryEmail,
 } from "./notification.service";
 import type { CloudflareBindings } from "../types/cloudflare";
-import { getNextStatus } from "../utils/monitorStatus";
+import { getCheckStatus, getNextStatus } from "../utils/monitorStatus";
 import { isSafeMonitorUrl } from "../utils/url";
 
 // A check recorded within this window makes a second run a duplicate (e.g. the
@@ -248,10 +248,7 @@ export async function checkMonitor(monitor: MonitorToCheck) {
       }
     }
 
-    const status =
-      response.status >= 200 && response.status < 400
-        ? MonitorStatus.UP
-        : MonitorStatus.DOWN;
+    const status = getCheckStatus(response.status);
     const responseTime = Date.now() - start;
 
     return {
