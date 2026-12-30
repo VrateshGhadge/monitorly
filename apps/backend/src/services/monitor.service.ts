@@ -4,6 +4,7 @@ import {
   sendMonitorRecoveryEmail,
 } from "./notification.service";
 import type { CloudflareBindings } from "../types/cloudflare";
+import { getNextStatus } from "../utils/monitorStatus";
 import { isSafeMonitorUrl } from "../utils/url";
 
 // A check recorded within this window makes a second run a duplicate (e.g. the
@@ -57,7 +58,7 @@ export async function runMonitorCheck(
   const latestCheck = await prisma.monitorCheck.findFirst({
     where: { monitorId: monitor.id },
     orderBy: { checkedAt: "desc" },
-    select: { checkedAt: true },
+    select: { checkedAt: true, status: true },
   });
 
   if (
@@ -70,7 +71,17 @@ export async function runMonitorCheck(
   const result = await checkMonitor(monitor);
 
   const oldStatus = monitor.currentStatus;
-  const newStatus = result.status;
+  const newStatus = getNextStatus(
+    oldStatus,
+    latestCheck?.status,
+    result.status,
+  );
+
+  if (result.status !== newStatus) {
+    console.log(
+      `${monitor.name} failed one check, waiting for the next to confirm`,
+    );
+  }
 
   // Get the Durable Object stub for this user (once per monitor)
   const id = env.MONITOR_EVENTS.idFromName(monitor.userId);
@@ -168,7 +179,8 @@ export async function runMonitorCheck(
   // Broadcast monitor update
   await stub.broadcastMonitorUpdate({
     monitorId: monitor.id,
-    status: result.status,
+    status: newStatus,
+    checkStatus: result.status,
     responseTime: result.responseTime,
     statusCode: result.statusCode,
     checkedAt: new Date().toISOString(),

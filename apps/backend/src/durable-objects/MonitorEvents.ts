@@ -2,7 +2,8 @@ import { DurableObject } from "cloudflare:workers";
 
 type MonitorUpdate = {
   monitorId: string;
-  status: "UP" | "DOWN";
+  status: "UP" | "DOWN"; // the monitor's status
+  checkStatus: "UP" | "DOWN"; // the result of this one check
   responseTime: number | null;
   statusCode: number | null;
   checkedAt: string;

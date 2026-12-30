@@ -67,10 +67,11 @@ https://github.com/user-attachments/assets/9251de7b-b8f0-4c4b-a848-eaebfdf36d10
 2. `checkAllMonitors()` loads every active monitor.
 3. Each monitor is fetched with a **10-second timeout** and a browser-like `User-Agent`.
 4. HTTP `2xx` and `3xx` responses are **UP**; everything else — including timeouts and network errors — is **DOWN**.
-5. Redirects are followed manually only after the destination passes the same URL safety checks.
+5. Redirects are not followed. A redirect counts as **UP** only if its destination passes the same URL safety checks; otherwise it is **DOWN**.
 6. The check is stored in `MonitorCheck` and broadcast to the user's dashboard over SSE.
-7. A status change creates an `Alert`, sends an email through Resend, and broadcasts the alert over SSE.
-8. A nightly cron job deletes check rows older than **30 days**.
+7. A monitor goes **DOWN** only after **two failed checks in a row**, so one slow response doesn't cause a false alert. One good check brings it back **UP**.
+8. A status change creates an `Alert`, sends an email through Resend, and broadcasts the alert over SSE.
+9. A nightly cron job deletes check rows older than **30 days**.
 
 URLs are validated before every check and redirect:
 
@@ -440,7 +441,7 @@ Use the same client ID for `VITE_GOOGLE_CLIENT_ID` and the backend's `GOOGLE_CLI
 | --- | --- |
 | `npm run dev -w backend` | Start `wrangler dev` on port 8787. |
 | `npm run deploy -w backend` | Deploy the Worker with minification. |
-| `npm run test -w backend` | Run the URL safety tests (needs Node 22.6+). |
+| `npm run test -w backend` | Run the backend tests (needs Node 22.6+). |
 | `npm run cf-typegen -w backend` | Regenerate Cloudflare binding types. |
 
 ### Frontend

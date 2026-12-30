@@ -672,7 +672,7 @@ monitorRouter.get("/:id/stats", async (c) => {
         success: true,
         message: "Stats fetched successfully",
         data: {
-          currentStatus: latestCheck?.status ?? existingMonitor.currentStatus,
+          currentStatus: existingMonitor.currentStatus,
           statusCode: latestCheck?.statusCode ?? null,
           errorMessage: latestCheck?.errorMessage ?? null,
           lastChecked: latestCheck?.checkedAt ?? null,

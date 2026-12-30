@@ -229,7 +229,7 @@ export function useAppData(isNewAccount: boolean) {
                     const newUptimePoint = {
                       timestamp: checkedAt,
                       status:
-                        update.status === "DOWN"
+                        (update.checkStatus ?? update.status) === "DOWN"
                           ? ("DOWN" as const)
                           : ("UP" as const),
                     };
