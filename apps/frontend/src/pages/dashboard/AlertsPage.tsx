@@ -121,7 +121,6 @@ export default function AlertsPage() {
                 >
                   {a.status === "muted" ? "Not sent" : a.email}
                 </div>
-                {/* <div className="min-w-0 text-[12.5px] text-muted">{a.time}</div> */}
                 <div className="min-w-0 text-[12.5px] text-muted" data-label="Time">
                   {formatLastChecked(a.time)}
                 </div>

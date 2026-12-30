@@ -92,7 +92,7 @@ This prevents the monitoring worker from being used to scan internal infrastruct
 | Frontend | React 19, TypeScript, Vite 7, React Router 6 |
 | Styling | Tailwind CSS 4, custom CSS design tokens |
 | Forms & validation | React Hook Form, Zod, `@hookform/resolvers` |
-| Charts & UI | Recharts, Framer Motion, Radix UI, Sonner, Lucide |
+| Charts & UI | Custom SVG charts, Framer Motion, Radix UI, Sonner, Lucide |
 | API | Hono 4 on Cloudflare Workers |
 | Database | Cloudflare D1 (SQLite) via Prisma 7 (`@prisma/adapter-d1`) |
 | Realtime | Durable Objects (Server-Sent Events) |

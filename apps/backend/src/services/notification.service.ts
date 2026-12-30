@@ -13,7 +13,6 @@ export async function sendTestEmail(
     from: "Monitorly <alerts@updates.monitorly.live>",
     to: userEmail,
     subject: "Monitorly Test Email",
-    // html: `<h1>Monitorly</h1><p>Your email integration is working!</p>`,
     html: notificationTestEmail({
       userEmail,
     }),
@@ -38,13 +37,6 @@ export async function sendMonitorDownEmail(
     from: "Monitorly <alerts@updates.monitorly.live>",
     to: userEmail,
     subject: `${monitorName} is DOWN`,
-    // html: `
-    //   <h1>🚨 Monitorly</h1>
-    //   <p>
-    //     The monitor <strong>${monitorName}</strong>
-    //     (${monitorUrl}) is currently <strong>DOWN</strong>.
-    //   </p>
-    // `,
     html: monitorDownEmail({
       monitorName,
       monitorUrl,
@@ -69,15 +61,7 @@ export async function sendMonitorRecoveryEmail(
   const { data, error } = await resend.emails.send({
     from: "Monitorly <alerts@updates.monitorly.live>",
     to: userEmail,
-    // subject: `${monitorName} is RECOVERED`,
     subject: `${monitorName} is back up`,
-    // html: `
-    //   <h1>✅ Monitorly</h1>
-    //   <p>
-    //     The monitor <strong>${monitorName}</strong>
-    //     (${monitorUrl}) has been <strong>RECOVERED</strong>.
-    //   </p>
-    // `,
     html: monitorRecoveryEmail({
       monitorName,
       monitorUrl,

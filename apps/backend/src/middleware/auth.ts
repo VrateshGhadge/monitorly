@@ -2,7 +2,6 @@ import { createMiddleware } from "hono/factory";
 import { verify } from "hono/jwt";
 import type { AppVariables } from "../types/hono";
 import type { JwtPayload } from "../types/auth";
-// import { CloudflareBindings } from "../index";
 import { CloudflareBindings } from "../types/cloudflare";
 
 export const authMiddleware = createMiddleware<{

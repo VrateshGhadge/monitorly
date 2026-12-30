@@ -14,7 +14,6 @@ export default function CtaSection() {
             to leave unobserved.
           </h2>
           <p className="mx-auto mt-3 mb-6 max-w-[490px] text-muted">Set up your first monitor in minutes. Keep it that way.</p>
-          {/* <Link className="bg-[#e9edf0] text-[#111] hover:-translate-y-px hover:bg-white [@media(max-width:560px)]:px-3 [@media(max-width:560px)]:py-2 [@media(max-width:560px)]:text-[12.5px] [@media(max-width:560px)]:whitespace-nowrap [@media(max-width:380px)]:px-2.5 [@media(max-width:380px)]:text-[12px]" to="/signup"> */}
           <Link
             className="inline-flex items-center justify-center rounded-xl bg-[#e9edf0] px-6 py-3 text-base font-medium text-[#111] transition hover:-translate-y-px hover:bg-white [@media(max-width:560px)]:px-3 [@media(max-width:560px)]:py-2 [@media(max-width:560px)]:text-[12.5px] [@media(max-width:560px)]:whitespace-nowrap [@media(max-width:380px)]:px-2.5 [@media(max-width:380px)]:text-[12px]"
             to="/signup"
