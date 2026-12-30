@@ -217,6 +217,7 @@ monitorRouter.get("/test-email", async (c) => {
       },
       select: {
         email: true,
+        emailVerifiedAt: true,
       },
     });
 
@@ -227,6 +228,16 @@ monitorRouter.get("/test-email", async (c) => {
           message: "User not found",
         },
         404,
+      );
+    }
+
+    if (!user.emailVerifiedAt) {
+      return c.json(
+        {
+          success: false,
+          message: "Confirm your email address first.",
+        },
+        403,
       );
     }
 

@@ -32,6 +32,7 @@ https://github.com/user-attachments/assets/9251de7b-b8f0-4c4b-a848-eaebfdf36d10
 - **30-day analytics** — uptime percentage, response-time graphs, and check history for every monitor.
 - **Live dashboard** — monitor status and alerts stream into the UI over Server-Sent Events.
 - **Authentication** — email/password and Google Sign-In, with a protected dashboard.
+- **Email confirmation** — new password accounts confirm their address before any alert is emailed to it.
 - **Test notifications** — send a test email from Settings to verify email delivery.
 - **Responsive marketing site** — landing page with per-route SEO metadata.
 - **Account management** — view profile details, send a test notification, and delete an account (password or Google confirmation).
@@ -169,6 +170,7 @@ Fill in `apps/backend/.dev.vars`:
 JWT_SECRET=replace_with_a_long_random_secret
 RESEND_API_KEY=re_xxxxxxxxx
 GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
+FRONTEND_URL=http://localhost:5173
 ```
 
 ### 4. Configure the frontend
@@ -225,6 +227,7 @@ Set these in `apps/backend/.dev.vars` locally and as Wrangler secrets in product
 | `JWT_SECRET` | Yes | Secret used to sign and verify auth JWTs. Use a long random value. |
 | `RESEND_API_KEY` | Yes | Resend API key used for test and alert emails. |
 | `GOOGLE_CLIENT_ID` | For Google sign-in | Must match the frontend's `VITE_GOOGLE_CLIENT_ID`. |
+| `FRONTEND_URL` | Local only | Where links in emails point to. Production uses the value in `wrangler.jsonc`. |
 
 Cloudflare bindings configured in `apps/backend/wrangler.jsonc`:
 
@@ -232,7 +235,8 @@ Cloudflare bindings configured in `apps/backend/wrangler.jsonc`:
 | --- | --- | --- |
 | `DB` | D1 database | Users, monitors, checks, and alerts. |
 | `MONITOR_EVENTS` | Durable Object | One SSE hub per user. |
-| `LOGIN_RATE_LIMITER` | Rate limit binding | 10 login/Google attempts per 60 seconds. |
+| `LOGIN_RATE_LIMITER` | Rate limit binding | 10 login, Google or sign-up attempts per 60 seconds. |
+| `EMAIL_RATE_LIMITER` | Rate limit binding | 1 confirmation email per address per 60 seconds. |
 
 ### Frontend
 
@@ -257,7 +261,7 @@ The Prisma schema drives the generated client; `packages/db/index.ts` re-exports
 
 | Model | Purpose |
 | --- | --- |
-| `User` | Account identity, optional password hash, optional Google ID. |
+| `User` | Account identity, optional password hash, optional Google ID, when the email was confirmed. |
 | `Monitor` | A monitored URL, type, method, active flag, and current status. |
 | `MonitorCheck` | One check result: status, HTTP status code, response time, timestamp. |
 | `Alert` | A DOWN or RECOVERY event with `SENT`, `RESOLVED`, `FAILED`, or `MUTED` email status. |
@@ -289,6 +293,9 @@ All `/api/v1/monitor/*` routes require `Authorization: Bearer <jwt>`.
 | `POST` | `/api/v1/user/signup` | Create an email/password account. |
 | `POST` | `/api/v1/user/login` | Sign in and receive a JWT. |
 | `POST` | `/api/v1/user/google` | Exchange a Google credential for a JWT. |
+| `POST` | `/api/v1/user/verify-email` | Confirm an email address with the token from the link. |
+| `POST` | `/api/v1/user/verify-email/resend` | Send the confirmation email again. |
+| `GET` | `/api/v1/user/me` | The authenticated account. |
 | `DELETE` | `/api/v1/user` | Delete the authenticated account. |
 
 ### Monitors
@@ -319,6 +326,7 @@ All `/api/v1/monitor/*` routes require `Authorization: Bearer <jwt>`.
 
 Monitorly sends transactional email through Resend:
 
+- email confirmation after a password sign-up
 - test notification from Settings
 - monitor down alerts
 - monitor recovery alerts
@@ -340,7 +348,11 @@ If Resend rejects an email, the failure is recorded and surfaced:
 - the Settings test email shows the real error message;
 - a monitor alert is still recorded in-app, but its email status becomes `FAILED` instead of `SENT`/`RESOLVED`.
 
-If email notifications are off for a monitor, no email is sent and its alerts are recorded in-app as `MUTED`.
+If email notifications are off for a monitor, or the account's address isn't confirmed yet, no email is sent and its alerts are recorded in-app as `MUTED`.
+
+### Email confirmation
+
+A password sign-up gets a link that works for 24 hours. The account can be used straight away, but alerts are only emailed once the link is opened, so nobody can send alerts to someone else's address. Google accounts are already confirmed. If an address was signed up but never confirmed, its owner can take over the account by signing in with Google.
 
 ---
 

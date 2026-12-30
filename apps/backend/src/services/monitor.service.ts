@@ -65,7 +65,7 @@ export async function runMonitorCheck(
       active: true,
       emailAlerts: true,
       userId: true,
-      user: { select: { email: true } },
+      user: { select: { email: true, emailVerifiedAt: true } },
     },
   });
 
@@ -87,6 +87,10 @@ export async function runMonitorCheck(
   }
 
   const result = await checkMonitor(monitor);
+
+  // Alerts are always recorded, but only emailed to a confirmed address.
+  const sendEmails =
+    monitor.emailAlerts && monitor.user.emailVerifiedAt !== null;
 
   const oldStatus = monitor.currentStatus;
   const newStatus = getNextStatus(
@@ -121,10 +125,10 @@ export async function runMonitorCheck(
       if (oldStatus === MonitorStatus.UP && newStatus === MonitorStatus.DOWN) {
         alertType = AlertType.DOWN;
         message = `${monitor.name} is down`;
-        alertStatus = monitor.emailAlerts ? "SENT" : "MUTED";
+        alertStatus = sendEmails ? "SENT" : "MUTED";
 
         try {
-          if (monitor.emailAlerts) {
+          if (sendEmails) {
             await sendMonitorDownEmail(
               env,
               monitor.user.email,
@@ -142,10 +146,10 @@ export async function runMonitorCheck(
       ) {
         alertType = AlertType.RECOVERY;
         message = `${monitor.name} recovered`;
-        alertStatus = monitor.emailAlerts ? "RESOLVED" : "MUTED";
+        alertStatus = sendEmails ? "RESOLVED" : "MUTED";
 
         try {
-          if (monitor.emailAlerts) {
+          if (sendEmails) {
             await sendMonitorRecoveryEmail(
               env,
               monitor.user.email,

@@ -17,6 +17,10 @@ export const loginInput = z.object({
 
 export const forgotPasswordInput = emailInput;
 
+export const verifyEmailInput = z.object({
+  token: z.string().min(1).max(2048),
+});
+
 export const signInInput = loginInput.extend({
   remember: z.boolean(),
 });

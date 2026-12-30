@@ -14,7 +14,7 @@ export interface UptimePoint {
   downMinutes?: number;
 }
 
-/** Whether the email for an alert went out. MUTED: emails are switched off. */
+/** Whether the email for an alert went out. MUTED: emails are switched off, or the address isn't confirmed. */
 export type AlertStatus = "SENT" | "RESOLVED" | "FAILED" | "MUTED";
 
 export interface MonitorGraphs {

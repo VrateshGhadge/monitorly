@@ -9,6 +9,7 @@ import { useAuth } from "./context/AuthContext";
 // Downloaded only when needed, so landing page visitors don't wait for them.
 const SignInPage = lazy(() => import("./pages/auth/SignInPage"));
 const SignUpPage = lazy(() => import("./pages/auth/SignUpPage"));
+const VerifyEmailPage = lazy(() => import("./pages/auth/VerifyEmailPage"));
 const DashboardRoutes = lazy(() => import("./pages/dashboard/DashboardRoutes"));
 const SessionExpiredModal = lazy(
   () => import("./components/app/SessionExpiredModal"),
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/signin" element={<SignInPage />} />
           <Route path="/signup" element={<SignUpPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
 
           <Route
             path="/dashboard/*"

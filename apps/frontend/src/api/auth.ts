@@ -5,6 +5,7 @@ export interface AuthUser {
   email: string;
   name: string | null;
   hasPassword?: boolean;
+  emailVerified?: boolean;
 }
 
 interface AuthResponse {
@@ -41,6 +42,24 @@ export async function googleSignIn(credential: string) {
   });
 
   return data.data;
+}
+
+export async function getCurrentUser() {
+  const { data } = await api.get<{ data: AuthUser }>("/api/v1/user/me");
+
+  return data.data;
+}
+
+export async function verifyEmail(token: string) {
+  await api.post("/api/v1/user/verify-email", { token });
+}
+
+export async function resendVerificationEmail() {
+  const { data } = await api.post<{ message: string }>(
+    "/api/v1/user/verify-email/resend",
+  );
+
+  return data.message;
 }
 
 export async function deleteAccount(

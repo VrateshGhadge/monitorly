@@ -72,7 +72,7 @@ export default function SignUpPage() {
     setSubmitting(true);
     try {
       await signUp(name, email, password);
-      showToast("Account created — welcome to Monitorly.");
+      showToast("Account created — check your inbox to confirm your email.");
       navigate("/dashboard", { replace: true });
     } catch (error) {
       showToast(

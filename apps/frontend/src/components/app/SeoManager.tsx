@@ -13,6 +13,7 @@ const HOME_TITLE = "Monitorly — Website & API Monitoring with Instant Alerts";
  *
  *   /                     index, follow  (self-canonical)
  *   /signin, /signup      noindex, nofollow
+ *   /verify-email         noindex, nofollow
  *   /dashboard…           noindex, nofollow
  *   anything else (404)   noindex, nofollow
  *
@@ -50,7 +51,9 @@ export default function SeoManager() {
         ? `${pathname === "/signin" ? "Sign in" : "Create your account"} — Monitorly`
         : isDashboard
           ? "Dashboard — Monitorly"
-          : "Page not found — Monitorly";
+          : pathname === "/verify-email"
+            ? "Confirm your email — Monitorly"
+            : "Page not found — Monitorly";
   }, [pathname]);
 
   return null;

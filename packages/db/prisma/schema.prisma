@@ -16,6 +16,8 @@ model User {
   googleId     String?  @unique
   name         String?
 
+  emailVerifiedAt DateTime? // null until confirmed; no alert emails before that
+
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

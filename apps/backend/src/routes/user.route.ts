@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { createPrisma } from "@repo/db";
+import { createPrisma, type User } from "@repo/db";
 import { sign } from "hono/jwt";
 import bcrypt from "bcryptjs";
 import {
@@ -7,10 +7,13 @@ import {
   loginInput,
   googleAuthInput,
   deleteAccountInput,
+  verifyEmailInput,
 } from "@repo/validation";
 import { authMiddleware } from "../middleware/auth";
 import { AppVariables } from "../types/hono";
 import type { CloudflareBindings } from "../types/cloudflare";
+import { sendVerificationEmail } from "../services/notification.service";
+import { readVerificationToken } from "../utils/emailVerification";
 import { verifyGoogleCredential } from "../utils/googleAuth";
 
 export const userRouter = new Hono<{
@@ -18,9 +21,33 @@ export const userRouter = new Hono<{
   Variables: AppVariables;
 }>();
 
+const toPublicUser = (user: User) => ({
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  hasPassword: !!user.passwordHash,
+  emailVerified: !!user.emailVerifiedAt,
+});
+
 userRouter.post("/signup", async (c) => {
   const body = await c.req.json();
   const result = signupInput.safeParse(body);
+
+  // Each signup sends an email, so limit how many one person can create.
+  const ip = c.req.header("CF-Connecting-IP")?.trim() || "unknown";
+  const rateLimit = await c.env.LOGIN_RATE_LIMITER.limit({
+    key: `signup:${ip}`,
+  });
+
+  if (!rateLimit.success) {
+    return c.json(
+      {
+        success: false,
+        message: "Too many sign-up attempts. Please try again later.",
+      },
+      429,
+    );
+  }
 
   if (!result.success) {
     return c.json(
@@ -61,6 +88,13 @@ userRouter.post("/signup", async (c) => {
       },
     });
 
+    // Sent in the background. If it fails, the dashboard can send another.
+    c.executionCtx.waitUntil(
+      sendVerificationEmail(c.env, user).catch((err) =>
+        console.error("Failed to send verification email:", err),
+      ),
+    );
+
     const token = await sign(
       {
         id: user.id,
@@ -75,12 +109,7 @@ userRouter.post("/signup", async (c) => {
         success: true,
         data: {
           token,
-          user: {
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            hasPassword: !!user.passwordHash,
-          },
+          user: toPublicUser(user),
         },
       },
       201,
@@ -181,12 +210,7 @@ userRouter.post("/login", async (c) => {
       success: true,
       data: {
         token,
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          hasPassword: !!user.passwordHash,
-        },
+        user: toPublicUser(user),
       },
     });
   } catch (err) {
@@ -279,7 +303,7 @@ userRouter.post("/google", async (c) => {
         where: { email: identity.email },
       });
 
-      if (existingUser) {
+      if (existingUser?.emailVerifiedAt) {
         return c.json(
           {
             success: false,
@@ -290,13 +314,30 @@ userRouter.post("/google", async (c) => {
         );
       }
 
-      user = await prisma.user.create({
-        data: {
-          email: identity.email,
-          googleId: identity.sub,
-          name: identity.name,
-        },
-      });
+      if (existingUser) {
+        // Someone signed up with this address but never confirmed it. Google has
+        // just proved who owns it, so give them the account. Whoever made it is
+        // locked out: the password is removed and the new id ends their session.
+        user = await prisma.user.update({
+          where: { id: existingUser.id },
+          data: {
+            id: crypto.randomUUID(),
+            googleId: identity.sub,
+            name: identity.name,
+            passwordHash: null,
+            emailVerifiedAt: new Date(),
+          },
+        });
+      } else {
+        user = await prisma.user.create({
+          data: {
+            email: identity.email,
+            googleId: identity.sub,
+            name: identity.name,
+            emailVerifiedAt: new Date(),
+          },
+        });
+      }
     }
 
     const token = await sign(
@@ -312,12 +353,7 @@ userRouter.post("/google", async (c) => {
       success: true,
       data: {
         token,
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          hasPassword: !!user.passwordHash,
-        },
+        user: toPublicUser(user),
       },
     });
   } catch (err) {
@@ -333,8 +369,101 @@ userRouter.post("/google", async (c) => {
   }
 });
 
+// Opened from the email, possibly on a device that isn't signed in.
+userRouter.post("/verify-email", async (c) => {
+  const result = verifyEmailInput.safeParse(await c.req.json());
+  const link = result.success
+    ? await readVerificationToken(c.env.JWT_SECRET, result.data.token)
+    : null;
+
+  const prisma = createPrisma(c.env.DB);
+  const user = link
+    ? await prisma.user.findUnique({
+        where: { id: link.userId, email: link.email },
+      })
+    : null;
+
+  if (!user) {
+    return c.json(
+      {
+        success: false,
+        message: "This link is invalid or has expired.",
+      },
+      400,
+    );
+  }
+
+  if (!user.emailVerifiedAt) {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerifiedAt: new Date() },
+    });
+  }
+
+  return c.json({ success: true, message: "Email confirmed" });
+});
+
 // All routes below require authentication
 userRouter.use(authMiddleware);
+
+userRouter.get("/me", async (c) => {
+  const prisma = createPrisma(c.env.DB);
+  const user = await prisma.user.findUnique({
+    where: { id: c.get("userId") },
+  });
+
+  if (!user) {
+    return c.json({ success: false, message: "User not found" }, 404);
+  }
+
+  return c.json({ success: true, data: toPublicUser(user) });
+});
+
+userRouter.post("/verify-email/resend", async (c) => {
+  const prisma = createPrisma(c.env.DB);
+  const user = await prisma.user.findUnique({
+    where: { id: c.get("userId") },
+  });
+
+  if (!user) {
+    return c.json({ success: false, message: "User not found" }, 404);
+  }
+
+  if (user.emailVerifiedAt) {
+    return c.json({
+      success: true,
+      message: "Your email is already confirmed",
+    });
+  }
+
+  try {
+    const sent = await sendVerificationEmail(c.env, user);
+
+    if (!sent) {
+      return c.json(
+        {
+          success: false,
+          message: "We just sent you an email. Please wait a minute.",
+        },
+        429,
+      );
+    }
+
+    return c.json({
+      success: true,
+      message: `Confirmation email sent to ${user.email}`,
+    });
+  } catch (error) {
+    console.error("Failed to send verification email:", error);
+    return c.json(
+      {
+        success: false,
+        message: "Couldn't send the email. Please try again later.",
+      },
+      502,
+    );
+  }
+});
 
 userRouter.delete("/", async (c) => {
   const body = await c.req.json();

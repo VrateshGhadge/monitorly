@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import AppSidebar from "../../components/app/AppSidebar";
 import AppTopbar from "../../components/app/AppTopbar";
 import CreateMonitorModal from "../../components/app/CreateMonitorModal";
+import VerifyEmailBanner from "../../components/app/VerifyEmailBanner";
 import { useAppData } from "../../hooks/useAppData";
 import { useToast } from "../../context/ToastContext";
 import { getErrorMessage } from "../../lib/api";
@@ -47,6 +48,7 @@ export default function DashboardLayout() {
           activity={appData.activity}
         />
         <div className="mx-auto w-full max-w-[1240px] px-[30px] pt-7 pb-[60px] [@media(max-width:860px)]:px-4 [@media(max-width:860px)]:pt-5 [@media(max-width:860px)]:pb-[50px]">
+          <VerifyEmailBanner />
           <Outlet context={appData} />
         </div>
       </div>

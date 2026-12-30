@@ -39,7 +39,7 @@ export const AlertStatus = {
 	SENT: 'SENT',
 	RESOLVED: 'RESOLVED',
 	FAILED: 'FAILED',
-	MUTED: 'MUTED', // email notifications are off for this monitor
+	MUTED: 'MUTED', // emails are off for this monitor, or the address isn't confirmed
 } as const
 
 export type AlertStatus = (typeof AlertStatus)[keyof typeof AlertStatus]

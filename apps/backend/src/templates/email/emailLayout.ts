@@ -1,9 +1,11 @@
 export function emailLayout({
   content,
   accentColor = "#4ade80",
+  footerNote = "You're receiving this email because email alerts are enabled for your Monitorly account.",
 }: {
   content: string;
   accentColor?: string;
+  footerNote?: string;
 }) {
   return `
 <!DOCTYPE html>
@@ -92,8 +94,7 @@ export function emailLayout({
           margin-top: 12px;
           color: #9aa1a9;
         ">
-          You're receiving this email because email alerts are enabled
-          for your Monitorly account.
+          ${footerNote}
         </div>
       </div>
 

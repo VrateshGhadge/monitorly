@@ -12,12 +12,23 @@
 			"database_id": "f827938e-4730-471e-9deb-77b7c792fca0"
 		}
 	],
+	"vars": {
+		"FRONTEND_URL": "https://monitorly.live"
+	},
 	"ratelimits": [
 		{
 			"name": "LOGIN_RATE_LIMITER",
 			"namespace_id": "987654",
 			"simple": {
 				"limit": 10,
+				"period": 60
+			}
+		},
+		{
+			"name": "EMAIL_RATE_LIMITER",
+			"namespace_id": "987655",
+			"simple": {
+				"limit": 1,
 				"period": 60
 			}
 		}
