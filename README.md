@@ -68,7 +68,7 @@ https://github.com/user-attachments/assets/9251de7b-b8f0-4c4b-a848-eaebfdf36d10
 3. Each monitor is fetched with a **10-second timeout** and a browser-like `User-Agent`.
 4. HTTP `2xx` and `3xx` responses are **UP**, and so is `429` (the site is only limiting our checks); everything else — including timeouts and network errors — is **DOWN**.
 5. Redirects are not followed. A redirect counts as **UP** only if its destination passes the same URL safety checks; otherwise it is **DOWN**.
-6. The check is stored in `MonitorCheck` and broadcast to the user's dashboard over SSE.
+6. The check is stored in `MonitorCheck`, with the reason if it failed, and broadcast to the user's dashboard over SSE.
 7. A monitor goes **DOWN** only after **two failed checks in a row**, so one slow response doesn't cause a false alert. One good check brings it back **UP**.
 8. A status change creates an `Alert`, sends an email through Resend, and broadcasts the alert over SSE.
 9. A nightly cron job deletes check rows older than **30 days**.

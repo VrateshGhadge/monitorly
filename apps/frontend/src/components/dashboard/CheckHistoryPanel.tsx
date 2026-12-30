@@ -109,6 +109,7 @@ export default function CheckHistoryPanel({
                       <b className="font-semibold">{ok ? "Check passed" : "Check failed"}</b>
                       <div className="mt-0.5 text-[10px] text-[#818994]">
                         {check.statusCode ? `HTTP ${check.statusCode} · ` : ""}
+                        {check.errorMessage ? `${check.errorMessage} · ` : ""}
                         {formatLastChecked(check.checkedAt)}
                       </div>
                     </div>

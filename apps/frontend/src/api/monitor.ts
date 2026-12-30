@@ -53,6 +53,7 @@ export interface MonitorHistory {
   status: "UP" | "DOWN";
   statusCode: number | null;
   responseTime: number | null;
+  errorMessage: string | null;
   checkedAt: string;
 }
 

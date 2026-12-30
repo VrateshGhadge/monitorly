@@ -4,7 +4,12 @@ import {
   sendMonitorRecoveryEmail,
 } from "./notification.service";
 import type { CloudflareBindings } from "../types/cloudflare";
-import { getCheckStatus, getNextStatus } from "../utils/monitorStatus";
+import {
+  CHECK_TIMEOUT_MS,
+  getCheckStatus,
+  getFailureReason,
+  getNextStatus,
+} from "../utils/monitorStatus";
 import { isSafeMonitorUrl } from "../utils/url";
 
 // A check recorded within this window makes a second run a duplicate (e.g. the
@@ -173,6 +178,7 @@ export async function runMonitorCheck(
       status: result.status,
       responseTime: result.responseTime,
       statusCode: result.statusCode,
+      errorMessage: result.errorMessage,
     },
   });
 
@@ -195,11 +201,12 @@ export async function checkMonitor(monitor: MonitorToCheck) {
       status: MonitorStatus.DOWN,
       responseTime: null,
       statusCode: null,
+      errorMessage: "This URL is not allowed",
     };
   }
   const start = Date.now();
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000);
+  const timeoutId = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
 
   try {
     const response = await fetch(monitor.url, {
@@ -222,6 +229,7 @@ export async function checkMonitor(monitor: MonitorToCheck) {
           status: MonitorStatus.DOWN,
           responseTime: Date.now() - start,
           statusCode: response.status,
+          errorMessage: "Redirect has no destination",
         };
       }
 
@@ -237,6 +245,7 @@ export async function checkMonitor(monitor: MonitorToCheck) {
             status: MonitorStatus.DOWN,
             responseTime: Date.now() - start,
             statusCode: response.status,
+            errorMessage: "Redirects to a URL that is not allowed",
           };
         }
       } catch {
@@ -244,6 +253,7 @@ export async function checkMonitor(monitor: MonitorToCheck) {
           status: MonitorStatus.DOWN,
           responseTime: Date.now() - start,
           statusCode: response.status,
+          errorMessage: "Redirects to an invalid URL",
         };
       }
     }
@@ -255,18 +265,17 @@ export async function checkMonitor(monitor: MonitorToCheck) {
       status,
       responseTime,
       statusCode: response.status,
+      errorMessage: null, // the status code already explains a failure here
     };
   } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      console.log(`${monitor.name} timed out after 10 seconds`);
-    } else {
-      console.error(`Error checking ${monitor.name}:`, error);
-    }
+    const errorMessage = getFailureReason(error, controller.signal.aborted);
+    console.error(`Check failed for ${monitor.name}: ${errorMessage}`, error);
 
     return {
       status: MonitorStatus.DOWN,
       responseTime: null,
       statusCode: null,
+      errorMessage,
     };
   } finally {
     clearTimeout(timeoutId);

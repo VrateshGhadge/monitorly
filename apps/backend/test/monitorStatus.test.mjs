@@ -1,7 +1,37 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { getCheckStatus, getNextStatus } from "../src/utils/monitorStatus.ts";
+import {
+  getCheckStatus,
+  getFailureReason,
+  getNextStatus,
+} from "../src/utils/monitorStatus.ts";
+
+test("a timeout is reported as a timeout", () => {
+  assert.equal(
+    getFailureReason(new Error("The operation was aborted"), true),
+    "Timed out after 10 seconds",
+  );
+});
+
+test("other failures keep the original error message", () => {
+  assert.equal(
+    getFailureReason(new Error("Network connection lost."), false),
+    "Request failed: Network connection lost.",
+  );
+  assert.equal(getFailureReason("oops", false), "Request failed: oops");
+});
+
+test("Cloudflare internal errors get a readable message", () => {
+  assert.equal(
+    getFailureReason(new Error("internal error; reference = abc123"), false),
+    "Could not reach the site",
+  );
+});
+
+test("very long error messages are shortened", () => {
+  assert.equal(getFailureReason(new Error("x".repeat(500)), false).length, 200);
+});
 
 test("2xx, 3xx and 429 responses count as UP", () => {
   for (const code of [200, 204, 299, 301, 304, 399, 429]) {
