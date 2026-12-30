@@ -77,7 +77,8 @@ URLs are validated before every check and redirect:
 - only `http:` and `https:`
 - no embedded credentials
 - no `localhost`, `.local`, or `.localhost`
-- no loopback, link-local, or common private IPv4/IPv6 ranges
+- no loopback, link-local, shared, or private IPv4 ranges
+- no IPv6 address literals
 
 This prevents the monitoring worker from being used to scan internal infrastructure.
 
@@ -439,6 +440,7 @@ Use the same client ID for `VITE_GOOGLE_CLIENT_ID` and the backend's `GOOGLE_CLI
 | --- | --- |
 | `npm run dev -w backend` | Start `wrangler dev` on port 8787. |
 | `npm run deploy -w backend` | Deploy the Worker with minification. |
+| `npm run test -w backend` | Run the URL safety tests (needs Node 22.6+). |
 | `npm run cf-typegen -w backend` | Regenerate Cloudflare binding types. |
 
 ### Frontend

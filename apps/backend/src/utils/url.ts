@@ -15,7 +15,8 @@ export function isSafeMonitorUrl(url: string): boolean {
     return false;
   }
 
-  const hostname = parsedUrl.hostname.toLowerCase();
+  // Drop trailing dots so "localhost." is treated the same as "localhost"
+  const hostname = parsedUrl.hostname.toLowerCase().replace(/\.+$/, "");
 
   if (!hostname) {
     return false;
@@ -41,6 +42,7 @@ export function isSafeMonitorUrl(url: string): boolean {
     if (
       a === 0 ||
       a === 10 ||
+      (a === 100 && b >= 64 && b <= 127) ||
       a === 127 ||
       (a === 169 && b === 254) ||
       (a === 172 && b >= 16 && b <= 31) ||
@@ -50,13 +52,8 @@ export function isSafeMonitorUrl(url: string): boolean {
     }
   }
 
-  // Block IPv6 loopback/private/link-local
-  if (
-    hostname === "::1" ||
-    hostname.startsWith("fc") ||
-    hostname.startsWith("fd") ||
-    hostname.startsWith("fe80")
-  ) {
+  // Block all IPv6 literals (URL.hostname keeps the brackets, e.g. "[::1]")
+  if (hostname.startsWith("[")) {
     return false;
   }
 
