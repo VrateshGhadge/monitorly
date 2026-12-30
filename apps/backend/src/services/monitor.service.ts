@@ -55,6 +55,7 @@ export async function runMonitorCheck(
       id: true,
       name: true,
       url: true,
+      method: true,
       currentStatus: true,
       active: true,
       emailAlerts: true,
@@ -204,7 +205,7 @@ export async function runMonitorCheck(
   });
 }
 
-type MonitorToCheck = Pick<Monitor, "name" | "url">;
+type MonitorToCheck = Pick<Monitor, "name" | "url" | "method">;
 
 export async function checkMonitor(monitor: MonitorToCheck) {
   if (!isSafeMonitorUrl(monitor.url)) {
@@ -221,6 +222,7 @@ export async function checkMonitor(monitor: MonitorToCheck) {
 
   try {
     const response = await fetch(monitor.url, {
+      method: monitor.method,
       redirect: "manual",
       signal: controller.signal,
       headers: {
